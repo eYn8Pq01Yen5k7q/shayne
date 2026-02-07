@@ -1,0 +1,524 @@
+--// VoidedHub - Flash TP + Velocity Speed + Voids Admin Spammer
+--// LocalScript → StarterGui
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Clear old gui
+pcall(function() playerGui:FindFirstChild("VoidedHubGui"):Destroy() end)
+
+-- States
+local flashEnabled = false
+local speedEnabled = false
+local targetSpeed = 30   -- velocity speed
+
+-- ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "VoidedHubGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 320, 0, 380)          -- made taller
+mainFrame.Position = UDim2.new(0.5, -160, 0.5, -190)
+mainFrame.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+mainFrame.BorderSizePixel = 0
+mainFrame.ClipsDescendants = true
+mainFrame.Parent = screenGui
+
+local uiCorner = Instance.new("UICorner")
+uiCorner.CornerRadius = UDim.new(0, 10)
+uiCorner.Parent = mainFrame
+
+local uiStroke = Instance.new("UIStroke")
+uiStroke.Color = Color3.fromRGB(60, 60, 60)
+uiStroke.Thickness = 1.5
+uiStroke.Transparency = 0.4
+uiStroke.Parent = mainFrame
+
+-- Title Bar
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 38)
+titleBar.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 10)
+titleCorner.Parent = titleBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -90, 1, 0)
+titleLabel.Position = UDim2.new(0, 16, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.Text = "VoidedHub - Flash TP"
+titleLabel.TextColor3 = Color3.fromRGB(220, 220, 220)
+titleLabel.TextSize = 16
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = titleBar
+
+-- Minimize Button
+local minimizeBtn = Instance.new("TextButton")
+minimizeBtn.Size = UDim2.new(0, 32, 0, 28)
+minimizeBtn.Position = UDim2.new(1, -42, 0, 5)
+minimizeBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+minimizeBtn.BorderSizePixel = 0
+minimizeBtn.Text = "-"
+minimizeBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+minimizeBtn.Font = Enum.Font.GothamBold
+minimizeBtn.TextSize = 18
+minimizeBtn.Parent = titleBar
+
+local minBtnCorner = Instance.new("UICorner")
+minBtnCorner.CornerRadius = UDim.new(0, 6)
+minBtnCorner.Parent = minimizeBtn
+
+-- Draggable
+local dragging, dragInput, dragStart, startPos
+titleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+titleBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Content
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1, 0, 1, -38)
+content.Position = UDim2.new(0, 0, 0, 38)
+content.BackgroundTransparency = 1
+content.Parent = mainFrame
+
+-- ────────────── TOGGLES ──────────────
+
+local function createToggle(name, posY)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, -24, 0, 44)
+    frame.Position = UDim2.new(0, 12, 0, posY)
+    frame.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    frame.BorderSizePixel = 0
+    frame.Parent = content
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = frame
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0.65, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.GothamSemibold
+    label.Text = name
+    label.TextColor3 = Color3.fromRGB(200, 200, 200)
+    label.TextSize = 15
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = frame
+
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft = UDim.new(0, 14)
+    pad.Parent = label
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 44, 0, 24)
+    btn.Position = UDim2.new(1, -58, 0.5, -12)
+    btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    btn.BorderSizePixel = 0
+    btn.Text = ""
+    btn.AutoButtonColor = false
+    btn.Parent = frame
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 12)
+    btnCorner.Parent = btn
+
+    local circle = Instance.new("Frame")
+    circle.Size = UDim2.new(0, 18, 0, 18)
+    circle.Position = UDim2.new(0, 3, 0.5, -9)
+    circle.BackgroundColor3 = Color3.fromRGB(180, 180, 180)
+    circle.BorderSizePixel = 0
+    circle.Parent = btn
+
+    local circleCorner = Instance.new("UICorner")
+    circleCorner.CornerRadius = UDim.new(1, 0)
+    circleCorner.Parent = circle
+
+    local function update(state)
+        if state then
+            TweenService:Create(btn, TweenInfo.new(0.22), {BackgroundColor3 = Color3.fromRGB(45, 160, 220)}):Play()
+            TweenService:Create(circle, TweenInfo.new(0.22), {Position = UDim2.new(0, 23, 0.5, -9), BackgroundColor3 = Color3.fromRGB(235, 235, 235)}):Play()
+        else
+            TweenService:Create(btn, TweenInfo.new(0.22), {BackgroundColor3 = Color3.fromRGB(60, 60, 60)}):Play()
+            TweenService:Create(circle, TweenInfo.new(0.22), {Position = UDim2.new(0, 3, 0.5, -9), BackgroundColor3 = Color3.fromRGB(180, 180, 180)}):Play()
+        end
+    end
+
+    btn.MouseButton1Click:Connect(function()
+        if name:find("Flash") then
+            flashEnabled = not flashEnabled
+        elseif name:find("Speed") then
+            speedEnabled = not speedEnabled
+        end
+        update(flashEnabled or speedEnabled)
+    end)
+end
+
+createToggle("Auto Tool After Prompt", 16)
+createToggle("Velocity Speed (30)", 70)
+
+-- ────────────── VOIDS ADMIN SPAMMER SECTION ──────────────
+
+local sectionLabel = Instance.new("TextLabel")
+sectionLabel.Size = UDim2.new(1, -24, 0, 30)
+sectionLabel.Position = UDim2.new(0, 12, 0, 130)
+sectionLabel.BackgroundTransparency = 1
+sectionLabel.Text = "Voids Admin Spammer"
+sectionLabel.TextColor3 = Color3.fromRGB(140, 140, 255)
+sectionLabel.Font = Enum.Font.GothamBold
+sectionLabel.TextSize = 17
+sectionLabel.TextXAlignment = Enum.TextXAlignment.Left
+sectionLabel.Parent = content
+
+local separator = Instance.new("Frame")
+separator.Size = UDim2.new(1, -24, 0, 1)
+separator.Position = UDim2.new(0, 12, 0, 160)
+separator.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+separator.BorderSizePixel = 0
+separator.Parent = content
+
+-- ================================================
+--          PASTE YOUR ADMIN SPAMMER HERE
+-- ================================================
+
+-- VoidsAdminSpammer (embedded)
+do
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    
+    -- Main Frame for spammer
+    local spamFrame = Instance.new("Frame")
+    spamFrame.Name = "SpammerPanel"
+    spamFrame.Size = UDim2.new(1, -24, 0, 180)          -- you can change height
+    spamFrame.Position = UDim2.new(0, 12, 0, 170)
+    spamFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+    spamFrame.BorderSizePixel = 0
+    spamFrame.Parent = content
+
+    local spamCorner = Instance.new("UICorner")
+    spamCorner.CornerRadius = UDim.new(0, 8)
+    spamCorner.Parent = spamFrame
+
+    -- Top Bar
+    local topBar = Instance.new("Frame")
+    topBar.Size = UDim2.new(1, 0, 0, 28)
+    topBar.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+    topBar.BorderSizePixel = 0
+    topBar.Parent = spamFrame
+
+    local topCorner = Instance.new("UICorner")
+    topCorner.CornerRadius = UDim.new(0, 8)
+    topCorner.Parent = topBar
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -40, 1, 0)
+    title.Position = UDim2.new(0, 8, 0, 0)
+    title.Text = "Voids admin spammer"
+    title.TextColor3 = Color3.fromRGB(220, 220, 220)
+    title.BackgroundTransparency = 1
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 14
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = topBar
+
+    -- Auto Spam Nearby Toggle
+    local toggleFrame = Instance.new("Frame")
+    toggleFrame.Size = UDim2.new(1, -12, 0, 32)
+    toggleFrame.Position = UDim2.new(0, 6, 0, 34)
+    toggleFrame.BackgroundTransparency = 1
+    toggleFrame.Parent = spamFrame
+
+    local toggleLabel = Instance.new("TextLabel")
+    toggleLabel.Size = UDim2.new(0.7, 0, 1, 0)
+    toggleLabel.Text = "Auto Spam Nearby"
+    toggleLabel.TextColor3 = Color3.fromRGB(220, 220, 220)
+    toggleLabel.BackgroundTransparency = 1
+    toggleLabel.Font = Enum.Font.Gotham
+    toggleLabel.TextSize = 13
+    toggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    toggleLabel.Parent = toggleFrame
+
+    local toggleBtn = Instance.new("TextButton")
+    toggleBtn.Size = UDim2.new(0, 44, 0, 22)
+    toggleBtn.Position = UDim2.new(1, 0, 0.5, -11)
+    toggleBtn.AnchorPoint = Vector2.new(1, 0)
+    toggleBtn.Text = "OFF"
+    toggleBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+    toggleBtn.TextColor3 = Color3.fromRGB(180, 180, 180)
+    toggleBtn.Font = Enum.Font.GothamBold
+    toggleBtn.TextSize = 12
+    toggleBtn.Parent = toggleFrame
+
+    local toggleCorner = Instance.new("UICorner")
+    toggleCorner.CornerRadius = UDim.new(0, 11)
+    toggleCorner.Parent = toggleBtn
+
+    local autoSpamEnabled = false
+    local spammedPlayers = {}
+
+    toggleBtn.MouseButton1Click:Connect(function()
+        autoSpamEnabled = not autoSpamEnabled
+        if autoSpamEnabled then
+            toggleBtn.Text = "ON"
+            toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 150, 50)
+            spammedPlayers = {}
+        else
+            toggleBtn.Text = "OFF"
+            toggleBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+        end
+    end)
+
+    toggleBtn.MouseEnter:Connect(function()
+        local target = autoSpamEnabled and Color3.fromRGB(70, 170, 70) or Color3.fromRGB(75, 75, 80)
+        TweenService:Create(toggleBtn, TweenInfo.new(0.15), {BackgroundColor3 = target}):Play()
+    end)
+
+    toggleBtn.MouseLeave:Connect(function()
+        local target = autoSpamEnabled and Color3.fromRGB(50, 150, 50) or Color3.fromRGB(60, 60, 65)
+        TweenService:Create(toggleBtn, TweenInfo.new(0.15), {BackgroundColor3 = target}):Play()
+    end)
+
+    -- Scrolling player list
+    local scrollingFrame = Instance.new("ScrollingFrame")
+    scrollingFrame.Size = UDim2.new(1, -12, 1, -80)
+    scrollingFrame.Position = UDim2.new(0, 6, 0, 74)
+    scrollingFrame.BackgroundTransparency = 1
+    scrollingFrame.ScrollBarThickness = 4
+    scrollingFrame.ScrollBarImageColor3 = Color3.fromRGB(80, 80, 85)
+    scrollingFrame.Parent = spamFrame
+
+    local uiListLayout = Instance.new("UIListLayout")
+    uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout.Padding = UDim.new(0, 3)
+    uiListLayout.Parent = scrollingFrame
+
+    uiListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, uiListLayout.AbsoluteContentSize.Y + 6)
+    end)
+
+    -- command sequence + spam logic
+    local commandSequence = {
+        "rocket",
+        "balloon",
+        {delay = 1.5, command = "jail"},
+        "jumpscare",
+        "inverse",
+        "morph"
+    }
+
+    local function executeSequence(targetPlayer)
+        for _, entry in ipairs(commandSequence) do
+            local cmd, delayTime = entry, 0
+            if typeof(entry) == "table" then
+                delayTime = entry.delay or 0
+                cmd = entry.command
+            end
+            if delayTime > 0 then task.wait(delayTime) end
+            
+            pcall(function()
+                ReplicatedStorage
+                    :WaitForChild("Packages")
+                    :WaitForChild("Net")
+                    :WaitForChild("RE/AdminPanelService/ExecuteCommand")
+                    :FireServer(targetPlayer, cmd)
+            end)
+        end
+    end
+
+    local playerFrames = {}
+
+    local function createPlayerFrame(plr)
+        if playerFrames[plr] then return end
+        if plr == player then return end
+
+        local playerFrame = Instance.new("TextButton")
+        playerFrame.Size = UDim2.new(1, 0, 0, 32)
+        playerFrame.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+        playerFrame.BorderSizePixel = 0
+        playerFrame.Text = ""
+        playerFrame.AutoButtonColor = false
+        playerFrame.Parent = scrollingFrame
+
+        local pCorner = Instance.new("UICorner")
+        pCorner.CornerRadius = UDim.new(0, 4)
+        pCorner.Parent = playerFrame
+
+        local nameLabel = Instance.new("TextLabel")
+        nameLabel.Size = UDim2.new(1, -16, 1, 0)
+        nameLabel.Position = UDim2.new(0, 8, 0, 0)
+        nameLabel.Text = plr.DisplayName .. " (" .. plr.Name .. ")"
+        nameLabel.TextColor3 = Color3.fromRGB(230, 230, 230)
+        nameLabel.BackgroundTransparency = 1
+        nameLabel.Font = Enum.Font.Gotham
+        nameLabel.TextSize = 13
+        nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+        nameLabel.Parent = playerFrame
+
+        playerFrame.MouseEnter:Connect(function()
+            TweenService:Create(playerFrame, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(65, 65, 70)}):Play()
+        end)
+
+        playerFrame.MouseLeave:Connect(function()
+            TweenService:Create(playerFrame, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(45, 45, 50)}):Play()
+        end)
+
+        playerFrame.MouseButton1Click:Connect(function()
+            task.spawn(executeSequence, plr)
+        end)
+
+        playerFrames[plr] = playerFrame
+    end
+
+    local function removePlayerFrame(plr)
+        if playerFrames[plr] then
+            playerFrames[plr]:Destroy()
+            playerFrames[plr] = nil
+        end
+        spammedPlayers[plr.UserId] = nil
+    end
+
+    -- Initial players
+    for _, plr in ipairs(Players:GetPlayers()) do
+        createPlayerFrame(plr)
+    end
+
+    Players.PlayerAdded:Connect(createPlayerFrame)
+    Players.PlayerRemoving:Connect(removePlayerFrame)
+
+    -- Auto spam nearby
+    RunService.Heartbeat:Connect(function()
+        if not autoSpamEnabled then return end
+        if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then return end
+
+        local myRoot = player.Character.HumanoidRootPart
+
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr == player then continue end
+            if not plr.Character or not plr.Character:FindFirstChild("HumanoidRootPart") then continue end
+
+            local dist = (myRoot.Position - plr.Character.HumanoidRootPart.Position).Magnitude
+
+            if dist <= 12 and not spammedPlayers[plr.UserId] then
+                spammedPlayers[plr.UserId] = true
+                task.spawn(executeSequence, plr)
+            elseif dist > 12 then
+                spammedPlayers[plr.UserId] = nil
+            end
+        end
+    end)
+end
+
+-- ================================================
+--              VELOCITY SPEED SYSTEM
+-- ================================================
+
+RunService.Heartbeat:Connect(function(dt)
+    if not speedEnabled then return end
+
+    local char = player.Character
+    if not char then return end
+
+    local humanoid = char:FindFirstChild("Humanoid")
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not humanoid or not root or humanoid.Health <= 0 then return end
+
+    if humanoid:GetState() == Enum.HumanoidStateType.Running 
+    or humanoid:GetState() == Enum.HumanoidStateType.Landed then
+        
+        local moveDir = humanoid.MoveDirection
+        if moveDir.Magnitude > 0 then
+            local flatDir = Vector3.new(moveDir.X, 0, moveDir.Z).Unit
+            local targetVelocity = flatDir * targetSpeed
+            
+            root.AssemblyLinearVelocity = Vector3.new(
+                targetVelocity.X,
+                root.AssemblyLinearVelocity.Y,
+                targetVelocity.Z
+            )
+        else
+            root.AssemblyLinearVelocity = Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+        end
+    end
+end)
+
+-- Flash TP (instant)
+local promptConnections = {}
+
+local function onPromptTriggered()
+    if not flashEnabled then return end
+    local char = player.Character
+    if char then
+        local tool = char:FindFirstChildOfClass("Tool")
+        if tool then
+            tool:Activate()
+        end
+    end
+end
+
+local function connectAllPrompts()
+    for _, conn in pairs(promptConnections) do pcall(conn.Disconnect, conn) end
+    promptConnections = {}
+
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("ProximityPrompt") then
+            local conn = obj.Triggered:Connect(onPromptTriggered)
+            table.insert(promptConnections, conn)
+        end
+    end
+
+    local conn = workspace.DescendantAdded:Connect(function(desc)
+        if desc:IsA("ProximityPrompt") then
+            local c = desc.Triggered:Connect(onPromptTriggered)
+            table.insert(promptConnections, c)
+        end
+    end)
+    table.insert(promptConnections, conn)
+end
+
+connectAllPrompts()
+
+-- Minimize
+local minimized = false
+local originalSize = mainFrame.Size
+minimizeBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    minimizeBtn.Text = minimized and "+" or "-"
+    TweenService:Create(mainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quint), {
+        Size = minimized and UDim2.new(0, 320, 0, 38) or originalSize
+    }):Play()
+end)
+
+print("VoidedHub + Voids Admin Spammer loaded")
